@@ -1,0 +1,4 @@
+#!/bin/sh
+# Starts the terminal version from any folder.
+dir=$(dirname "$(readlink -f "$0")")
+exec "$dir/venv/bin/python" "$dir/kali_ai.py" "$@"

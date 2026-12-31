@@ -5,9 +5,10 @@ from fastapi.concurrency import iterate_in_threadpool
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
-from knowledge_base import ingest_raw_text, extract_text, list_documents, SUPPORTED_EXTENSIONS
+from knowledge_base import ingest_raw_text, extract_text, list_documents, read_document, SUPPORTED_EXTENSIONS
 import assistant
 import llm_backend
+import manuals
 
 ALLOWED_ORIGINS = {"http://127.0.0.1:8000", "http://localhost:8000"}
 
@@ -62,6 +63,16 @@ def chat_endpoint(req: ChatHistoryRequest):
 @app.get("/documents")
 def documents():
     return list_documents()
+
+@app.get("/source")
+def source(name: str):
+    """Full text of a document or manual, for the page's source viewer."""
+    text = read_document(name)
+    if not text and name.endswith(" manual"):
+        text = manuals.read_manual(name.removesuffix(" manual"))
+    if not text:
+        raise HTTPException(status_code=404, detail="This source is not loaded any more.")
+    return {"name": name, "text": text}
 
 @app.post("/upload")
 async def upload_document(file: UploadFile = File(...)):

@@ -136,6 +136,11 @@ def _explain_output(question: str, output: str, max_tokens: int) -> Iterator[dic
         for token in llm_backend.stream_generate(messages, max_tokens, 0.2):
             yield {"text": token}
 
+def _passages(context: str) -> List[dict]:
+    """The reference text split per source, so the page can show what was used."""
+    _, *parts = re.split(r"(?:^|\n\n)\[Source: ([^\]\n]+)\]\n", context)
+    return [{"name": name, "text": text} for name, text in zip(parts[::2], parts[1::2])]
+
 def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dict]:
     question = history[-1]["content"]
     request, output = split_pasted_output(question)
@@ -162,7 +167,7 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
 
     # Say where the answer comes from
     if sources:
-        yield {"meta": "📄 From your documents and manuals: " + ", ".join(sources)}
+        yield {"meta": "📄 From your documents and manuals: " + ", ".join(sources), "sources": _passages(context)}
     elif not is_chitchat:
         yield {"meta": "💡 General knowledge, not from your documents. Check commands before using them."}
 
@@ -186,7 +191,7 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
         yield {"text": token}
 
 def answer(history: List[dict], use_rag: bool = True, max_tokens: int = 500) -> Iterator[dict]:
-    """Yield {"meta": where the answer comes from} and then {"text": piece of the answer}.
+    """Yield {"meta": where the answer comes from, "sources": the passages used, if any} and then {"text": piece of the answer}.
     history is a list of {"role", "content"} that ends with the user's question."""
     if not history or not history[-1]["content"].strip():
         return

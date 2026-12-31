@@ -45,6 +45,7 @@ User question / uploaded document (.txt .md .pdf .html)
 - **Ships with a Kali Linux knowledge pack:** a hand-written Kali reference (setup, nmap, Metasploit, Burp, sqlmap, Hashcat, Hydra, aircrack-ng, privilege escalation, Active Directory, OSINT, forensics, practice labs), a history of hacking (phone phreaking, the Morris worm, Kevin Mitnick, Stuxnet, WannaCry and more), plus the OWASP Top 10 and official Kali tool pages.
 - **Offline manuals:** when a question names a tool such as nmap, hydra or sqlmap, the matching entries of its installed manual page are used. Options in the answer that the manual does not mention are reported with a ⚠ warning.
 - **Offline exploit search:** `exploits for vsftpd 2.3.4` or a CVE number lists the matching entries of Kali's local Exploit-DB copy. This list comes straight from the database, not from the AI.
+- **Chat page:** formatted answers, code blocks with a Copy button, and sources you can open to see the passage that was used and the full text. The chat is kept in your browser, so it survives a refresh; **Clear History** deletes it there.
 - **Terminal version:** chat, ask one question, or pipe a tool's output into it: `nmap -sV 10.10.10.5 | kali-ai "explain this"`. It never runs the commands it suggests. Very long output is read in up to 3 parts.
 - **Long chats never overflow the context:** older messages are dropped automatically to fit the 2048-token window.
 - **Streaming replies** over Server-Sent Events, with in-browser uploads of `.txt`, `.md`, `.pdf` and `.html` files.
@@ -57,7 +58,7 @@ User question / uploaded document (.txt .md .pdf .html)
 ```text
 ├── assistant.py               # Answers questions: system prompt, document search, pasted tool output
 ├── manuals.py                 # Manual pages, option check and Exploit-DB search
-├── server.py                  # Web version (FastAPI): /chat (SSE streaming), /upload, /documents
+├── server.py                  # Web version (FastAPI): /chat (SSE streaming), /upload, /documents, /source
 ├── kali_ai.py, kali-ai        # Terminal version and its start script
 ├── llm_backend.py             # llama.cpp GGUF backend, history trimming
 ├── knowledge_base.py          # Text extraction, chunking, ChromaDB indexing and retrieval
@@ -68,7 +69,7 @@ User question / uploaded document (.txt .md .pdf .html)
 │   ├── cybersecurity/
 │   │   └── kali_linux.md      # Kali Linux reference
 │   └── cyber_urls.txt         # OWASP Top 10 + Kali docs to index
-├── index.html                 # Chat UI with document upload and Stop button
+├── index.html                 # Chat page: formatted answers, source viewer, upload, Stop button
 ├── model.py                   # Experimental from-scratch transformer (RoPE, RMSNorm, SwiGLU); not used by the server
 └── requirements.txt
 ```

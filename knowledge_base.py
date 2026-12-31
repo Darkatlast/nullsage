@@ -164,6 +164,12 @@ def list_documents() -> dict:
     metas = collection.get(include=["metadatas"])["metadatas"]
     return dict(sorted(Counter(m.get("source", "unknown") for m in metas).items()))
 
+def read_document(source: str) -> str:
+    """The stored text of one document, or "" when it is not loaded."""
+    found = collection.get(where={"source": source}, include=["documents"])
+    in_order = sorted(zip(found["ids"], found["documents"]), key=lambda c: int(c[0].rsplit("_", 1)[1]))
+    return "\n\n".join(text for _, text in in_order)
+
 # ---------------------------------------------------------------- search
 MEANING_CUTOFF = 0.55   # cosine distance that is a match by itself (lower = stricter)
 KEYWORD_CUTOFF = 0.80   # allowed distance when the question's own words are in the chunk

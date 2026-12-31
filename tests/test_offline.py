@@ -8,6 +8,7 @@ so not even a library can go online. Takes about a minute.
 """
 
 import io
+import json
 import os
 import shutil
 import socket
@@ -58,6 +59,17 @@ class OfflineTest(unittest.TestCase):
         reply = self.ask("How do I scan for open ports with nmap?")
         self.assertIn("From your documents", reply)
         self.assertIn('"text"', reply)
+
+    def test_sources_can_be_opened(self):
+        with mock.patch("llm_backend.stream_generate", return_value=iter(["ok"])):
+            reply = self.ask("what did the morris worm do")
+        sources = json.loads(reply.split("\n\n")[0].removeprefix("data: "))["sources"]
+        self.assertEqual(sources[0]["name"], "hacking_history.md")
+        self.assertIn("Morris", sources[0]["text"])
+        full = self.client.get("/source", params={"name": "hacking_history.md"}).json()["text"]
+        self.assertIn(sources[0]["text"], full)
+        for name in ("missing.md", "../../etc/passwd", "ls manual"):
+            self.assertEqual(self.client.get("/source", params={"name": name}).status_code, 404, name)
 
     def test_answers_without_documents(self):
         reply = self.ask("who won the cricket match today")

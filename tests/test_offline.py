@@ -71,6 +71,21 @@ class OfflineTest(unittest.TestCase):
         for name in ("missing.md", "../../etc/passwd", "ls manual"):
             self.assertEqual(self.client.get("/source", params={"name": name}).status_code, 404, name)
 
+    def test_document_manager(self):
+        name = "test & notes #1.md"
+        self.addCleanup(self.kb.delete_document, name)
+        before = self.client.get("/documents").json()
+        self.assertNotIn(name, before)
+        self.client.post("/upload", files={"file": (name, b"# Zebracrawl\nzebracrawl maps lab networks.")})
+        self.assertEqual(self.client.get("/documents").json(), {**before, name: 1})
+        self.assertEqual(self.kb.query_knowledge("what is zebracrawl")[1], [name])
+        delete = lambda **headers: self.client.delete("/documents", params={"name": name}, headers=headers).status_code
+        self.assertEqual(delete(Origin="https://evil.example"), 403)
+        self.assertEqual(delete(), 200)
+        self.assertEqual(delete(), 404)
+        self.assertEqual(self.client.get("/documents").json(), before)
+        self.assertEqual(self.kb.query_knowledge("what is zebracrawl")[1], [])
+
     def test_answers_without_documents(self):
         reply = self.ask("who won the cricket match today")
         self.assertIn("General knowledge", reply)

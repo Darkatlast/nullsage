@@ -46,6 +46,7 @@ User question / uploaded document (.txt .md .pdf .html)
 - **Offline manuals:** when a question names a tool such as nmap, hydra or sqlmap, the matching entries of its installed manual page are used. Options in the answer that the manual does not mention are reported with a ⚠ warning.
 - **Offline exploit search:** `exploits for vsftpd 2.3.4` or a CVE number lists the matching entries of Kali's local Exploit-DB copy. This list comes straight from the database, not from the AI.
 - **Chat page:** formatted answers, code blocks with a Copy button, and sources you can open to see the passage that was used and the full text. The chat is kept in your browser, so it survives a refresh; **Clear History** deletes it there.
+- **Document manager:** the **Documents** button lists everything that is loaded. Click a name to read it, or delete it from the assistant; the original file is not touched. Running `setup_offline.py` again brings deleted knowledge pack documents back.
 - **Terminal version:** chat, ask one question, or pipe a tool's output into it: `nmap -sV 10.10.10.5 | kali-ai "explain this"`. It never runs the commands it suggests. Very long output is read in up to 3 parts.
 - **Long chats never overflow the context:** older messages are dropped automatically to fit the 2048-token window.
 - **Streaming replies** over Server-Sent Events, with in-browser uploads of `.txt`, `.md`, `.pdf` and `.html` files.
@@ -69,7 +70,7 @@ User question / uploaded document (.txt .md .pdf .html)
 │   ├── cybersecurity/
 │   │   └── kali_linux.md      # Kali Linux reference
 │   └── cyber_urls.txt         # OWASP Top 10 + Kali docs to index
-├── index.html                 # Chat page: formatted answers, source viewer, upload, Stop button
+├── index.html                 # Chat page: formatted answers, source viewer, document manager, upload, Stop button
 ├── model.py                   # Experimental from-scratch transformer (RoPE, RMSNorm, SwiGLU); not used by the server
 └── requirements.txt
 ```

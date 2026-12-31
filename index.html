@@ -132,6 +132,12 @@
     dialog::backdrop { background: rgba(0,0,0,0.6); }
     .viewer-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
     .viewer-head h3 { color: #38bdf8; font-size: 1rem; overflow-wrap: anywhere; }
+    .hint { font-size: 0.8rem; color: #94a3b8; margin: 8px 0 10px; }
+    .document { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #1e293b; }
+    .document .source-link { margin-right: auto; font-size: 0.85rem; }
+    .document .size { font-size: 0.75rem; color: #94a3b8; white-space: nowrap; }
+    .danger { color: #fca5a5; border-color: #7f1d1d; }
+    .danger:hover { background: #7f1d1d; color: #fff; }
     dialog h4 { margin: 14px 0 6px; color: #e2e8f0; font-size: 0.9rem; }
     dialog pre {
       white-space: pre-wrap;
@@ -195,6 +201,7 @@
       <span id="uploadStatus" class="status-badge">Uploading...</span>
       <input type="file" id="fileInput" accept=".txt,.pdf,.md,.html,.htm" style="display: none;" onchange="handleFileUpload(event)">
       <button class="btn upload-btn" onclick="document.getElementById('fileInput').click()">Upload Doc</button>
+      <button class="btn" onclick="openDocuments()">Documents</button>
       <button class="btn" onclick="clearChat()">Clear History</button>
     </div>
   </div>
@@ -207,13 +214,24 @@
   </div>
 </div>
 
+<dialog id="documents">
+  <div class="viewer-head">
+    <h3>Loaded documents</h3>
+    <button class="btn" onclick="document.getElementById('documents').close()">Close</button>
+  </div>
+  <p class="hint" id="documentsInfo"></p>
+  <div id="documentsList"></div>
+</dialog>
+
 <dialog id="viewer">
   <div class="viewer-head">
     <h3 id="viewerName"></h3>
     <button class="btn" onclick="document.getElementById('viewer').close()">Close</button>
   </div>
-  <h4>Used for this answer</h4>
-  <pre id="viewerUsed"></pre>
+  <div id="viewerUsedPart">
+    <h4>Used for this answer</h4>
+    <pre id="viewerUsed"></pre>
+  </div>
   <h4>Full text</h4>
   <pre id="viewerFull"></pre>
 </dialog>
@@ -322,7 +340,8 @@
   async function openSource(name, used) {
     const full = document.getElementById("viewerFull");
     document.getElementById("viewerName").textContent = name;
-    document.getElementById("viewerUsed").textContent = used;
+    document.getElementById("viewerUsed").textContent = used || "";
+    document.getElementById("viewerUsedPart").hidden = !used;
     full.textContent = "Loading...";
     const viewer = document.getElementById("viewer");
     viewer.showModal();
@@ -336,6 +355,52 @@
       text = "Could not reach the server.";
     }
     if (document.getElementById("viewerName").textContent === name) full.textContent = text;
+  }
+
+  // ---- Document manager
+  function openDocuments() {
+    document.getElementById("documents").showModal();
+    showDocuments();
+  }
+
+  async function showDocuments(note = "") {
+    const info = document.getElementById("documentsInfo");
+    const list = document.getElementById("documentsList");
+    try {
+      const reply = await fetch("/documents");
+      if (!reply.ok) throw new Error();
+      const entries = Object.entries(await reply.json());
+      const count = entries.length === 1 ? "1 document" : `${entries.length} documents`;
+      info.textContent = `${note} ${count}. Click a name to read it.`.trim();
+      list.replaceChildren(...entries.map(([name, parts]) => {
+        const row = element("div", "document");
+        // Web pages: show the last part of the address and the site, the full address on hover.
+        const web = name.match(/^https?:\/\/([^/]+).*?([^/]+)\/*$/);
+        const link = element("button", "source-link", web ? web[2] : name);
+        link.title = name;
+        link.onclick = () => openSource(name);
+        const remove = element("button", "btn danger", "Delete");
+        remove.onclick = () => deleteDocument(name, remove);
+        row.append(link, element("span", "size", (web ? `${web[1]} · ` : "") + (parts === 1 ? "1 part" : `${parts} parts`)), remove);
+        return row;
+      }));
+    } catch (err) {
+      info.textContent = "Could not load the list. Is the server running?";
+      list.replaceChildren();
+    }
+  }
+
+  async function deleteDocument(name, button) {
+    if (!confirm(`Delete "${name}" from the assistant?\n\nThe original file on your computer is not touched.`)) return;
+    button.disabled = true;
+    let note;
+    try {
+      const reply = await fetch(`/documents?name=${encodeURIComponent(name)}`, { method: "DELETE" });
+      note = reply.ok ? `Deleted "${name}".` : (await reply.json()).detail;
+    } catch (err) {
+      note = `Could not delete "${name}".`;
+    }
+    showDocuments(note);
   }
 
   // ---- Messages. The chat is kept in this browser, so it survives a refresh.

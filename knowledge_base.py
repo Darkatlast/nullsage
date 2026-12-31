@@ -170,6 +170,13 @@ def read_document(source: str) -> str:
     in_order = sorted(zip(found["ids"], found["documents"]), key=lambda c: int(c[0].rsplit("_", 1)[1]))
     return "\n\n".join(text for _, text in in_order)
 
+def delete_document(source: str) -> bool:
+    """Remove one document from the database. The original file is not touched."""
+    ids = collection.get(where={"source": source}, include=[])["ids"]
+    if ids:
+        collection.delete(ids=ids)
+    return bool(ids)
+
 # ---------------------------------------------------------------- search
 MEANING_CUTOFF = 0.55   # cosine distance that is a match by itself (lower = stricter)
 KEYWORD_CUTOFF = 0.80   # allowed distance when the question's own words are in the chunk

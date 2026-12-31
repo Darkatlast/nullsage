@@ -71,7 +71,6 @@ User question / uploaded document (.txt .md .pdf .html)
 │   │   └── kali_linux.md      # Kali Linux reference
 │   └── cyber_urls.txt         # OWASP Top 10 + Kali docs to index
 ├── index.html                 # Chat page: formatted answers, source viewer, document manager, upload, Stop button
-├── model.py                   # Experimental from-scratch transformer (RoPE, RMSNorm, SwiGLU); not used by the server
 └── requirements.txt
 ```
 

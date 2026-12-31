@@ -1,4 +1,4 @@
-# NullSage
+# NullSage - Local RAG Assistant
 
 An offline AI assistant for learning cybersecurity on Kali Linux. It runs a small language model on your own computer and answers from your documents and the manuals of your installed tools. After setup, it needs no internet connection.
 

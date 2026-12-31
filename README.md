@@ -47,7 +47,8 @@ User question / uploaded document (.txt .md .pdf .html)
 - **Offline exploit search:** `exploits for vsftpd 2.3.4` or a CVE number lists the matching entries of Kali's local Exploit-DB copy. This list comes straight from the database, not from the AI.
 - **Chat page:** formatted answers, code blocks with a Copy button, and sources you can open to see the passage that was used and the full text. The chat is kept in your browser, so it survives a refresh; **Clear History** deletes it there.
 - **Document manager:** the **Documents** button lists everything that is loaded. Click a name to read it, or delete it from the assistant; the original file is not touched. Running `setup_offline.py` again brings deleted knowledge pack documents back.
-- **Terminal version:** chat, ask one question, or pipe a tool's output into it: `nmap -sV 10.10.10.5 | kali-ai "explain this"`. It never runs the commands it suggests. Very long output is read in up to 3 parts.
+- **Skills:** type `/nmap`, `/burpsuite`, `/sqlmap` and so on for a cheat sheet of tested commands, or `/nmap how do I scan all ports?` to ask the AI about it. There are 20 skills, they work on the chat page and in the terminal, and you can add your own.
+- **Terminal version:** a chat with command suggestions, ask one question, or pipe a tool's output into it: `nmap -sV 10.10.10.5 | kali-ai "explain this"`. It never runs the commands it suggests. Very long output is read in up to 3 parts.
 - **Long chats never overflow the context:** older messages are dropped automatically to fit the 2048-token window.
 - **Streaming replies** over Server-Sent Events, with in-browser uploads of `.txt`, `.md`, `.pdf` and `.html` files.
 - **Multilingual:** replies in English, Roman Urdu or Urdu script to match the user.
@@ -61,6 +62,8 @@ User question / uploaded document (.txt .md .pdf .html)
 ├── manuals.py                 # Manual pages, option check and Exploit-DB search
 ├── server.py                  # Web version (FastAPI): /chat (SSE streaming), /upload, /documents, /source
 ├── kali_ai.py, kali-ai        # Terminal version and its start script
+├── terminal.py                # Colours and layout of the terminal version
+├── skills.py, skills/         # Slash commands such as /nmap, one Markdown file per tool
 ├── llm_backend.py             # llama.cpp GGUF backend, history trimming
 ├── knowledge_base.py          # Text extraction, chunking, ChromaDB indexing and retrieval
 ├── setup_offline.py           # Run once with internet: downloads the models, loads the knowledge pack
@@ -126,9 +129,12 @@ mkdir -p ~/.local/bin && ln -s "$PWD/kali-ai" ~/.local/bin/kali-ai
 kali-ai                                        # start a chat
 kali-ai "how do I scan all ports with nmap?"   # ask one question
 nmap -sV 10.10.10.5 | kali-ai "explain this"   # explain a tool's output
+kali-ai /nmap                                  # show a tool's cheat sheet
 kali-ai --add notes.pdf                        # add a document
 kali-ai --list                                 # show loaded documents
 ```
+
+In the chat, type `/` to see all commands, and pick one with the arrow keys. `/nmap` opens a skill: your next questions are about that tool until you type `/back`.
 
 If the web version is running, the terminal version uses its loaded model. Otherwise it loads the model itself, which takes a few seconds.
 
@@ -149,6 +155,24 @@ python ingest_folder.py --remove kali_linux.md                     # remove a so
 Re-running is safe: a document that is loaded again replaces its old chunks. Restart `server.py` afterwards. You can also upload files from the chat page.
 
 Pages that are rendered with JavaScript come back empty. That is why the OWASP Top 10 is loaded from its Markdown files on GitHub and not from owasp.org.
+
+### Adding your own skill
+
+Save a Markdown file in `skills/`. `skills/mytool.md` becomes `/mytool`:
+
+````markdown
+---
+description: What the tool is for
+group: Web
+aliases: mt
+---
+
+## Do one task
+```bash
+mytool --option target
+```
+Explain the options here.
+````
 
 ---
 

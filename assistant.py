@@ -8,6 +8,7 @@ from typing import Iterator, List
 
 import llm_backend
 import manuals
+import skills
 from knowledge_base import query_knowledge
 
 CHAT_LOG = "chat_log.jsonl"
@@ -142,7 +143,7 @@ def _passages(context: str) -> List[dict]:
     return [{"name": name, "text": text} for name, text in zip(parts[::2], parts[1::2])]
 
 def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dict]:
-    question = history[-1]["content"]
+    skill, question = skills.split_command(history[-1]["content"])
     request, output = split_pasted_output(question)
     if output:
         yield from _explain_output(request, output, max_tokens)
@@ -156,14 +157,21 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
             yield {"meta": "🗂 From the Exploit-DB copy on this computer, not written by the AI."}
             yield {"text": exploits}
             return
-        manual, manual_sources = manuals.look_up(question)
-        if manual:
+        if skill and skill not in question.lower():
+            question = f"{question} (with {skill})"
+        manual, manual_sources = manuals.look_up(question, 400 if skill else 600)
+        cheat_sheet = skills.look_up(skill, question) if skill else ""
+        if cheat_sheet:
+            context, sources = f"[Source: {skill} skill]\n{cheat_sheet}", [f"{skill} skill"]
+        elif manual:
             # One document is enough then, as every extra text delays the answer. The kali.org
             # tool pages are skipped because they repeat the manual.
             context, sources = query_knowledge(question, max_chunks=1, skip="kali.org/tools/")
         else:
             context, sources = query_knowledge(question)
-        context, sources = "\n\n".join(filter(None, [manual, context])), manual_sources + sources
+        first, second = (context, manual) if cheat_sheet else (manual, context)
+        context = "\n\n".join(filter(None, [first, second]))
+        sources = sources + manual_sources if cheat_sheet else manual_sources + sources
 
     # Say where the answer comes from
     if sources:
@@ -173,7 +181,7 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
 
     prompt = question
     if context:
-        if manual:
+        if manual or skill:
             missing = "Write options exactly as the manual does, with their dashes. If the answer is not in the reference, say so. "
         else:
             missing = "Only if it does not, say so and add what you are sure of after the words 'General knowledge:'. "
@@ -192,8 +200,13 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
 
 def answer(history: List[dict], use_rag: bool = True, max_tokens: int = 500) -> Iterator[dict]:
     """Yield {"meta": where the answer comes from, "sources": the passages used, if any} and then {"text": piece of the answer}.
-    history is a list of {"role", "content"} that ends with the user's question."""
+    history is a list of {"role", "content"} that ends with the user's question, which may start
+    with a skill: "/nmap how do I scan UDP?"."""
     if not history or not history[-1]["content"].strip():
+        return
+    skill, question = skills.split_command(history[-1]["content"])
+    if history[-1]["content"].strip().lower() == "/skills" or (skill and not question):
+        yield {"text": skills.sheet(skill) if skill else skills.overview()}
         return
     meta, pieces = "", []
     for event in _answer(history, use_rag, max_tokens):

@@ -10,3 +10,5 @@ huggingface_hub
 onnxruntime
 tokenizers
 httpx
+rich
+prompt_toolkit

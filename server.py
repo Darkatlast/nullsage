@@ -10,6 +10,7 @@ from knowledge_base import (delete_document, extract_text, ingest_raw_text, list
 import assistant
 import llm_backend
 import manuals
+import skills
 
 ALLOWED_ORIGINS = {"http://127.0.0.1:8000", "http://localhost:8000"}
 
@@ -73,10 +74,12 @@ def remove_document(name: str):
 
 @app.get("/source")
 def source(name: str):
-    """Full text of a document or manual, for the page's source viewer."""
+    """Full text of a document, manual or skill, for the page's source viewer."""
     text = read_document(name)
     if not text and name.endswith(" manual"):
         text = manuals.read_manual(name.removesuffix(" manual"))
+    if not text and name.removesuffix(" skill") in skills.all_skills():
+        text = skills.sheet(name.removesuffix(" skill"))
     if not text:
         raise HTTPException(status_code=404, detail="This source is not loaded any more.")
     return {"name": name, "text": text}

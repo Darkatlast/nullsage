@@ -12,7 +12,9 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
@@ -128,6 +130,43 @@ class OfflineTest(unittest.TestCase):
             self.assertEqual(kali_ai.main(["explain", "this"]), 0)
         self.assertIn("Based on the output you gave", shown.getvalue())
         self.assertGreater(len(shown.getvalue()), 100)
+
+    def test_terminal_version_works_from_any_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            run = lambda *args: subprocess.run([sys.executable, "-B", os.path.join(ROOT, "kali_ai.py"), *args], cwd=folder,
+                                               stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
+            self.assertIn("hacking_history.md", run("--list"))
+            self.assertIn("nmap -sn", run("/nmap"))
+            self.assertIn("Did you mean /hydra", run("/hidra"))
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_skills(self):
+        import skills
+        self.assertEqual(skills.split_command("/burp what is Repeater?"), ("burpsuite", "what is Repeater?"))
+        self.assertEqual(skills.split_command("/etc/passwd is what?"), ("", "/etc/passwd is what?"))
+        self.assertIn("Send a file", skills.look_up("netcat", "transfer a file"))
+        with mock.patch("llm_backend.stream_generate", side_effect=AssertionError("the model is not needed")):
+            self.assertIn("nmap -sn", self.ask("/nmap"))
+            self.assertIn("/sqlmap", self.ask("/skills"))
+        with mock.patch("llm_backend.stream_generate", return_value=iter(["ok"])) as model:
+            self.assertIn("nmap skill", self.ask("/nmap the host blocks ping"))
+        self.assertIn("nmap -Pn", model.call_args[0][0][-1]["content"])
+        self.assertIn("nmap -sn", self.client.get("/source", params={"name": "nmap skill"}).json()["text"])
+
+    def test_skills_use_real_options(self):
+        import manuals
+        import skills
+        for skill in skills.all_skills().values():
+            with self.subTest(skill.name):
+                self.assertTrue(skill.description)
+                self.assertEqual(manuals.unknown_flags(skill.text), {})
+
+    def test_terminal_look(self):
+        import terminal
+        formatter = terminal.Formatter()
+        shown = [formatter.line(line)[0] for line in ("```bash", "nmap -p- a \\", "  -oN `b`", "```", "Use **-p-**")]
+        self.assertEqual([t.plain for t in shown if t], ["  nmap -p- a \\", "    -oN `b`", "Use -p-"])
+        self.assertNotIn("\x1b", terminal.printable("\x1b]0;title\x07\x1b[2Jtext"))
 
     @unittest.skipUnless(shutil.which("man") and shutil.which("nmap"), "needs nmap and its manual")
     def test_manuals(self):

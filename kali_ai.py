@@ -4,6 +4,7 @@ kali_ai.py: the assistant in the terminal. Works offline, and never runs the com
     kali-ai                                        start a chat
     kali-ai "how do I scan all ports with nmap?"   ask one question
     nmap -sV 10.10.10.5 | kali-ai "explain this"   explain a tool's output
+    kali-ai /nmap                                  show a tool's cheat sheet
     kali-ai --add notes.pdf                        add documents (.txt .md .pdf .html)
     kali-ai --list                                 show loaded documents
 
@@ -12,15 +13,33 @@ If the web version is running, its loaded model is used. Otherwise the model is 
 
 import argparse
 import contextlib
+import glob
+import io
 import json
 import os
 import re
 import sys
+from difflib import get_close_matches
 
 import httpx
 
 PROJECT = os.path.dirname(os.path.abspath(__file__))
+START_FOLDER = os.getcwd()
+os.chdir(PROJECT)  # before the other imports: the model and database paths are relative to the project
+
+import skills
+import terminal
+
 SERVER = "http://127.0.0.1:8000"
+COMMANDS = {
+    "/help": "Show these commands",
+    "/skills": "List the tool cheat sheets",
+    "/docs": "List the loaded documents",
+    "/add": "Add a document: /add notes.pdf",
+    "/back": "Leave the current skill",
+    "/new": "Start a new chat",
+    "/exit": "Close the assistant",
+}
 
 
 class ServerBackend:
@@ -36,6 +55,9 @@ class ServerBackend:
                 if line.startswith("data: "):
                     yield json.loads(line[6:])
 
+    def model(self):
+        return self.http.get("/model").raise_for_status().json()["model"]
+
     def add(self, name, content):
         reply = self.http.post("/upload", files={"file": (name, content)})
         reply.raise_for_status()
@@ -49,17 +71,22 @@ class ServerBackend:
 class LocalBackend:
     """Loads the documents, and the model when it is needed, in this process."""
 
-    def __init__(self):
-        os.chdir(PROJECT)  # the model and database paths are relative to the project
-
     def load_model(self):
-        print("Loading the model...", file=sys.stderr)
-        with contextlib.redirect_stdout(sys.stderr):
+        in_chat = sys.stdin.isatty() and sys.stdout.isatty()
+        details = io.StringIO() if in_chat else sys.stderr  # keep the start screen clean
+        with terminal.waiting("Loading the model...", stderr=True), contextlib.redirect_stdout(details):
             import assistant
             import llm_backend
             if not llm_backend.is_loaded():
                 llm_backend.load()
+                if in_chat:
+                    assistant.warm_up()
         return assistant
+
+    def model(self):
+        self.load_model()
+        import llm_backend
+        return llm_backend.get_model_name()
 
     def answer(self, history):
         import llm_backend
@@ -91,53 +118,99 @@ def connect():
     return LocalBackend()
 
 
-def show_answer(backend, history):
-    """Print the answer while it is written. Returns the text; Ctrl+C stops it."""
-    text = ""
-    events = backend.answer(history)
-    try:
-        for event in events:
-            if event.get("meta"):
-                dim, reset = ("\033[2m", "\033[0m") if sys.stdout.isatty() else ("", "")
-                print(f"{dim}{_printable(event['meta'])}{reset}\n", flush=True)
-            if event.get("text"):
-                text += event["text"]
-                print(_printable(event["text"]), end="", flush=True)
-    except KeyboardInterrupt:
-        print(" [stopped]", end="")
-    finally:
-        events.close()
-    print()
-    return text
+def show_skill(message: str) -> bool:
+    """Handle what needs no AI model: /skills, a cheat sheet, or a mistyped skill. False when it is a question."""
+    if message.lower() == "/skills":
+        terminal.show_table("Skills", [(f"/{s.name}", s.description, s.group) for s in skills.grouped()],
+                            "`/nmap` shows a cheat sheet. `/nmap your question` asks the AI about it.")
+        return True
+    name, question = skills.split_command(message)
+    if name and not question:
+        terminal.show_text(skills.sheet(name))
+        return True
+    word = re.match(r"/([\w-]+)(\s|$)", message)
+    if name or not word:
+        return False
+    meant = skills.similar(word[1]) or "".join(get_close_matches(word[1], [c[1:] for c in COMMANDS], n=1, cutoff=0.7))
+    if meant or word[0] == message:
+        terminal.notice(f"There is no `/{word[1]}`. " + (f"Did you mean `/{meant}`?" if meant else "Type `/skills` for the list."), "bold")
+        return True
+    return False
 
 
-def _printable(text):
-    """Remove control characters, so scanned hosts cannot send commands to the terminal."""
-    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", text)
+def read_file(path: str):
+    """(name, content) of a file. Paths count from the folder where kali-ai was started."""
+    with open(os.path.join(START_FOLDER, os.path.expanduser(path)), "rb") as f:
+        return os.path.basename(path), f.read()
+
+
+def _matching_files(start: str) -> list:
+    paths = glob.glob(os.path.join(START_FOLDER, os.path.expanduser(glob.escape(start))) + "*")
+    typed = os.path.dirname(start)
+    return [os.path.join(typed, os.path.basename(p)) + ("/" if os.path.isdir(p) else "") for p in sorted(paths)]
+
+
+def _document_row(name: str, parts: int):
+    """Web pages: the last part of the address, with the site next to it."""
+    size = "1 part" if parts == 1 else f"{parts} parts"
+    web = re.match(r"https?://([^/]+).*?([^/]+)/*$", name)
+    return (web[2], f"{size}, {web[1]}") if web else (name, size)
 
 
 def chat(backend):
-    with contextlib.suppress(ImportError):
-        import readline  # noqa: F401  (arrow keys and history in input())
-    if isinstance(backend, LocalBackend):
-        backend.load_model().warm_up()
-    print("Ask a question. /new starts a new chat, Ctrl+C stops an answer, Ctrl+D exits.")
-    history = []
+    terminal.clear_screen()
+    model = backend.model()
+    known = skills.all_skills()
+    commands = [(name, text, []) for name, text in COMMANDS.items()]
+    commands[2:2] = [(f"/{s.name}", s.description, [f"/{a}" for a in s.aliases]) for s in known.values()]
+    user_input = terminal.Input(commands, _matching_files)
+    terminal.show_banner(model, len(backend.documents()), len(known))
+    history, skill = [], ""
     while True:
         try:
-            question = input("\nyou> ").strip()
-        except (EOFError, KeyboardInterrupt):
+            question = user_input.ask(skill)
+        except KeyboardInterrupt:  # clears the line, like in a shell
+            continue
+        except EOFError:
             print()
             return
-        if question in ("/exit", "/quit", "exit", "quit"):
+        begun = [name for name, _, _ in commands if name.startswith(question.lower())]
+        if question.startswith("/") and len(begun) == 1:  # "/nm" is enough for /nmap
+            question = begun[0]
+        command, _, rest = question.partition(" ")
+        command = command.lower()
+        if not question:
+            continue
+        print()
+        if question.lower() in ("/exit", "/quit", "exit", "quit"):
             return
-        if question == "/new":
-            history = []
-            print("New chat.")
-        elif question:
+        if question in ("/", "/help"):
+            terminal.show_table("Commands", list(COMMANDS.items()),
+                                "Ctrl+C stops an answer. Ctrl+D closes the assistant. Start a question with a skill, "
+                                "for example `/nmap how do I scan all ports?`")
+        elif question == "/new":
+            history, skill = [], ""
+            terminal.notice("New chat.")
+        elif question == "/back":
+            skill = ""
+            terminal.notice("Back to general questions.")
+        elif question == "/docs":
+            terminal.show_table("Documents", [_document_row(*entry) for entry in backend.documents().items()])
+        elif command == "/add":
+            try:
+                terminal.notice(backend.add(*read_file(rest.strip().strip("\"'")))[1] if rest.strip() else "Write the file name after it: `/add notes.pdf`")
+            except OSError as e:
+                terminal.notice(f"Cannot read {rest.strip()}: {e.strerror}", "bold")
+        elif show_skill(question):
+            opened = skills.split_command(question)[0]
+            if opened:
+                skill = opened
+                terminal.notice(f"\nYour next questions are about {skill}. `/back` leaves it.")
+        else:
+            if skill and not skills.split_command(question)[0]:
+                question = f"/{skill} {question}"
             history.append({"role": "user", "content": question})
-            print()
-            text = show_answer(backend, history)
+            text = terminal.show_answer(backend.answer(history))
             if text:
                 history.append({"role": "assistant", "content": text})
             else:
@@ -155,10 +228,9 @@ def main(argv=None) -> int:
 
     if args.add or args.list:
         files = []
-        for path in args.add or []:  # read first: LocalBackend changes the folder
+        for path in args.add or []:
             try:
-                with open(path, "rb") as f:
-                    files.append((os.path.basename(path), f.read()))
+                files.append(read_file(path))
             except OSError as e:
                 print(f"Cannot read {path}: {e.strerror}", file=sys.stderr)
         ok = len(files) == len(args.add or [])
@@ -169,7 +241,7 @@ def main(argv=None) -> int:
             ok = ok and added
         if args.list:
             for name, chunks in backend.documents().items():
-                print(f"{chunks:5d} chunks  {_printable(name)}")
+                print(f"{chunks:5d} chunks  {terminal.printable(name)}")
         return 0 if ok else 1
 
     piped = "" if sys.stdin.isatty() else sys.stdin.buffer.read().decode("utf-8", errors="replace").strip()
@@ -178,7 +250,9 @@ def main(argv=None) -> int:
     question = question or piped
 
     if question:
-        return 0 if show_answer(connect(), [{"role": "user", "content": question}]) else 1
+        if show_skill(question):
+            return 0
+        return 0 if terminal.show_answer(connect().answer([{"role": "user", "content": question}])) else 1
     if not sys.stdin.isatty():
         print("Nothing to explain: the piped output is empty.", file=sys.stderr)
         return 1

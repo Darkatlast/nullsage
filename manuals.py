@@ -12,8 +12,6 @@ import shlex
 import subprocess
 from typing import Dict, List, Tuple
 
-from knowledge_base import embed, keyword_share
-
 CANDIDATES = 12       # manual entries compared by meaning, after a quick keyword search
 KEYWORD_WEIGHT = 0.4  # how much shared words count next to meaning
 
@@ -108,6 +106,7 @@ def look_up(question: str, max_chars: int = 600) -> Tuple[str, List[str]]:
 
 def _rank(tool: str, question: str) -> List[int]:
     """Positions of the best entries: a quick keyword search, then sorted by meaning."""
+    from knowledge_base import embed, keyword_share  # here, so cheat sheets open without the database
     entries = _entries(tool)
     rest = re.sub(rf"\b{re.escape(tool)}\b", " ", question, flags=re.I)
     shares = keyword_share(rest, entries)
@@ -127,6 +126,8 @@ def _known_flags(tool: str) -> frozenset:
     known = set(re.findall(r"(?<![\w-])--?[A-Za-z0-9](?:[\w-]*\w)?", text))
     for group in re.findall(r"--\w+(?:/\w+)+", text):       # wfuzz: --hc/hl/hw/hh
         known.update("--" + name for name in group[2:].split("/"))
+    for name in re.findall(r"--\[no-\]([\w-]*\w)", text):  # wpscan: --[no-]update
+        known.update((f"--{name}", f"--no-{name}"))
     if tool == "nikto":                                    # accepts shortened names: -h for -host
         known.update(flag[:n] for flag in list(known) for n in range(2, len(flag)))
     return frozenset(known)

@@ -12,11 +12,12 @@
       --text: #e6e6e6; --muted: #8c8c8c; --strong: #ffffff;
       --mono: ui-monospace, "DejaVu Sans Mono", monospace;
     }
+    html { font-size: 120%; }  /* size of the whole page: 100% is normal */
     * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
     body {
       background: var(--page);
       color: var(--text);
-      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font: 0.9375rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       height: 100vh;
       height: 100dvh;
       display: flex;
@@ -28,68 +29,72 @@
     header {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 20px;
+      gap: 0.625rem;
+      padding: 0.625rem 1.25rem;
       border-bottom: 1px solid var(--line);
     }
+    header svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
     header h1 { font-size: 1rem; font-weight: 600; color: var(--strong); }
     #modelName { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-    .actions { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
-    .btn { background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 10px; font-size: 0.85rem; color: var(--muted); }
+    .actions { margin-left: auto; display: flex; gap: 0.25rem; flex-shrink: 0; }
+    .btn { background: none; border: 1px solid transparent; border-radius: 0.375rem; padding: 0.3125rem 0.625rem; font-size: 0.85rem; color: var(--muted); }
     .btn:hover { background: var(--hover); color: var(--strong); }
 
-    #chatBox { flex: 1; overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 28px 20px; }
-    #chatBox > * { max-width: 760px; margin: 0 auto 28px; }
+    #chatBox { flex: 1; overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 1.75rem 1.25rem; }
+    #chatBox > * { max-width: 47.5rem; margin: 0 auto 1.75rem; }
     .welcome { padding-top: 16vh; }
-    .welcome h2 { font-size: 1.6rem; font-weight: 600; color: var(--strong); margin-bottom: 6px; }
+    .welcome h2 { font-size: 1.6rem; font-weight: 600; color: var(--strong); margin-bottom: 0.375rem; }
     .welcome p { color: var(--muted); max-width: 52ch; }
     .msg { overflow-wrap: anywhere; }
     .msg.user { display: flex; justify-content: flex-end; }
-    .msg.user > div { background: var(--hover); border-radius: 12px; padding: 9px 14px; max-width: 85%; white-space: pre-wrap; }
+    .msg.user > div { background: var(--hover); border-radius: 0.75rem; padding: 0.5625rem 0.875rem; max-width: 85%; white-space: pre-wrap; }
 
-    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.5rem; }
     .meta:empty { display: none; }
-    .source-link { font-size: inherit; background: none; border: none; color: var(--text); text-align: left; text-decoration: underline; text-decoration-color: #555; text-underline-offset: 3px; overflow-wrap: anywhere; }
+    .source-link { font-size: inherit; background: none; border: none; color: var(--text); text-align: left; text-decoration: underline; text-decoration-color: #555; text-underline-offset: 0.1875rem; overflow-wrap: anywhere; }
     .source-link:hover { color: var(--strong); text-decoration-color: currentColor; }
-    .meta .source-link { margin-right: 10px; }
-    .text p { white-space: pre-wrap; margin: 0 0 10px; }
-    .text h4 { font-size: 1rem; font-weight: 600; color: var(--strong); margin: 18px 0 6px; }
+    .meta .source-link { margin-right: 0.625rem; }
+    .text p { white-space: pre-wrap; margin: 0 0 0.625rem; }
+    .text h4 { font-size: 1rem; font-weight: 600; color: var(--strong); margin: 1.125rem 0 0.375rem; }
     .text > h4:first-child { margin-top: 0; }
     .text strong { color: var(--strong); }
-    .text .item { display: flex; gap: 8px; margin: 0 0 5px; }
+    .text .item { display: flex; gap: 0.5rem; margin: 0 0 0.3125rem; }
     .text .item > :first-child { color: var(--muted); }
     .text .item > :last-child { min-width: 0; }
     .text > :last-child { margin-bottom: 0; }
     code { font-family: var(--mono); font-size: 0.88em; }
-    .text :not(pre) > code { background: var(--hover); padding: 1px 5px; border-radius: 4px; }
-    .code { position: relative; margin: 0 0 10px; }
-    .code pre { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 12px 76px 12px 14px; overflow-x: auto; white-space: pre; }
-    .copy-btn { position: absolute; top: 7px; right: 7px; padding: 3px 10px; font-size: 0.75rem; background: var(--raised); }
+    .text :not(pre) > code { background: var(--hover); padding: 1px 0.3125rem; border-radius: 0.25rem; }
+    .code { position: relative; margin: 0 0 0.625rem; }
+    .code pre { background: var(--raised); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.75rem 4.75rem 0.75rem 0.875rem; overflow-x: auto; white-space: pre; }
+    .copy-btn { position: absolute; top: 0.4375rem; right: 0.4375rem; padding: 0.1875rem 0.625rem; font-size: 0.75rem; background: var(--raised); }
 
-    footer { padding: 0 20px 18px; }
-    footer > * { max-width: 760px; margin: 0 auto; }
-    #uploadStatus { font-size: 0.8rem; color: var(--muted); padding-bottom: 8px; overflow-wrap: anywhere; }
-    .composer { display: flex; align-items: flex-end; gap: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+    footer { padding: 0 1.25rem 1.125rem; }
+    footer > * { max-width: 47.5rem; margin: 0 auto; }
+    #uploadStatus { font-size: 0.8rem; color: var(--muted); padding-bottom: 0.5rem; overflow-wrap: anywhere; }
+    .composer { display: flex; align-items: flex-end; gap: 0.5rem; background: var(--raised); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.5rem; }
     .composer:focus-within { border-color: #555; }
-    #userInput { flex: 1; min-width: 0; resize: none; background: none; border: none; outline: none; color: var(--text); font: inherit; padding: 6px 8px; max-height: 40vh; }
+    #userInput { flex: 1; min-width: 0; resize: none; background: none; border: none; outline: none; color: var(--text); font: inherit; padding: 0.375rem 0.5rem; max-height: 40vh; }
     #userInput::placeholder { color: var(--muted); }
-    #sendBtn { background: var(--text); color: #0a0a0a; border: none; border-radius: 8px; padding: 6px 16px; font-weight: 600; }
+    #sendBtn { background: var(--text); color: #0a0a0a; border: none; border-radius: 0.5rem; padding: 0.375rem 1rem; font-weight: 600; }
     #sendBtn:hover { background: var(--strong); }
 
-    dialog { margin: auto; width: min(760px, 92vw); max-height: 84vh; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; overflow: auto; }
+    dialog { margin: auto; width: min(47.5rem, 92vw); max-height: 84vh; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.125rem 1.25rem; overflow: auto; }
     dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
-    .viewer-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .viewer-head { display: flex; justify-content: space-between; align-items: start; gap: 0.75rem; }
     .viewer-head h3 { color: var(--strong); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
-    dialog h4 { margin: 16px 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-    dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 0.82rem/1.55 var(--mono); background: var(--page); border-radius: 8px; padding: 12px 14px; }
-    .hint { font-size: 0.85rem; color: var(--muted); margin: 6px 0 12px; }
-    .document { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+    dialog h4 { margin: 1rem 0 0.375rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 0.82rem/1.55 var(--mono); background: var(--page); border-radius: 0.5rem; padding: 0.75rem 0.875rem; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 0.375rem 0 0.75rem; }
+    .document { display: flex; align-items: center; gap: 0.75rem; padding: 0.4375rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
     .document .source-link { margin-right: auto; text-decoration: none; }
     .document .size { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
 
-    @media (max-width: 560px) {
-      header, #chatBox, footer { padding-left: 14px; padding-right: 14px; }
+    @media (max-width: 640px) {
+      html { font-size: 100%; }
+      header, #chatBox, footer { padding-left: 0.875rem; padding-right: 0.875rem; }
       #modelName { display: none; }
+      .actions { gap: 0; }
+      .actions .btn { padding: 0.3125rem 0.4rem; }
       .document .size { display: none; }
     }
   </style>
@@ -97,7 +102,7 @@
 <body>
 
 <header>
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M5 19 19 5"/></svg>
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M5 19 19 5"/></svg>
   <h1>NullSage</h1>
   <span id="modelName"></span>
   <div class="actions">
@@ -216,7 +221,7 @@
       else if (item) {
         endParagraph();
         const row = element("div", "item");
-        row.style.marginLeft = `${Math.min(item[1].length, 8) * 6}px`;
+        row.style.marginLeft = `${Math.min(item[1].length, 8) * 0.375}rem`;
         row.append(element("span", "", /\d/.test(item[2]) ? item[2] : "•"), addInline(element("span"), item[3]));
         nodes.push(row);
       }

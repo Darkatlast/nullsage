@@ -19,7 +19,7 @@ from rich.text import Text
 
 COLOUR = "#5fafd7"  # the only colour: change it here
 ACCENT, SOFT = f"bold {COLOUR}", "bright_black"
-LOGO = "█▄▀ ▄▀█ █   █   ▄▀█ █\n█ █ █▀█ █▄▄ █   █▀█ █"
+LOGO = "█▄ █ █ █ █   █   █▀ ▄▀█ █▀▀ █▀▀\n█ ▀█ █▄█ █▄▄ █▄▄ ▄█ █▀█ █▄█ ██▄"
 
 
 def console(stderr=False) -> Console:
@@ -110,7 +110,7 @@ def show_answer(events) -> str:
         try:
             for event in events:
                 if event.get("meta"):
-                    out.print(Text(re.sub(r"^\W+", "", printable(event["meta"])), SOFT), end="\n\n")
+                    out.print(Text(printable(event["meta"]), SOFT), end="\n\n")
                 if event.get("text"):
                     text += event["text"]
                     *finished, current = (current + printable(event["text"])).split("\n")

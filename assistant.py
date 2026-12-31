@@ -1,5 +1,5 @@
 """
-assistant.py: answers a question. Shared by the web page (server.py) and the terminal (kali_ai.py).
+assistant.py: answers a question. Shared by the web page (server.py) and the terminal (nullsage.py).
 """
 
 import json
@@ -52,7 +52,7 @@ def is_conversational_chitchat(query: str) -> bool:
     return False
 
 SYSTEM_PROMPT = (
-    "You are a cybersecurity assistant for a student learning ethical hacking, penetration testing "
+    "You are NullSage, a cybersecurity assistant for a student learning ethical hacking, penetration testing "
     "and defensive security, mostly on Kali Linux.\n"
     "How to answer:\n"
     "- Explain step by step: what a tool or technique does, the exact command, and what each flag means.\n"
@@ -118,7 +118,7 @@ def _explain_output(question: str, output: str, max_tokens: int) -> Iterator[dic
     if not parts:
         yield {"text": "The output is empty, so there is nothing to explain."}
         return
-    note = "📋 Based on the output you gave. Check important results yourself."
+    note = "Based on the output you gave. Check important results yourself."
     if len(parts) > MAX_PARTS:
         note += f" It is very long: only the first {MAX_PARTS} of {len(parts)} parts were read."
     yield {"meta": note}
@@ -154,7 +154,7 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
     if use_rag and not is_chitchat:
         exploits = manuals.find_exploits(question)
         if exploits:
-            yield {"meta": "🗂 From the Exploit-DB copy on this computer, not written by the AI."}
+            yield {"meta": "From the Exploit-DB copy on this computer, not written by the AI."}
             yield {"text": exploits}
             return
         if skill and skill not in question.lower():
@@ -175,9 +175,9 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
 
     # Say where the answer comes from
     if sources:
-        yield {"meta": "📄 From your documents and manuals: " + ", ".join(sources), "sources": _passages(context)}
+        yield {"meta": "From your documents and manuals: " + ", ".join(sources), "sources": _passages(context)}
     elif not is_chitchat:
-        yield {"meta": "💡 General knowledge, not from your documents. Check commands before using them."}
+        yield {"meta": "General knowledge, not from your documents. Check commands before using them."}
 
     prompt = question
     if context:

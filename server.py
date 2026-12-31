@@ -20,7 +20,7 @@ def only_own_page(request: Request):
     if origin is not None and origin not in ALLOWED_ORIGINS:
         raise HTTPException(status_code=403, detail="Request from another website refused.")
 
-app = FastAPI(title="Local Intelligent Chatbot", dependencies=[Depends(only_own_page)])
+app = FastAPI(title="NullSage", dependencies=[Depends(only_own_page)])
 
 # Also refuse outside domain names that were pointed at this computer (DNS rebinding).
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])

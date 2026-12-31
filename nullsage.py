@@ -1,12 +1,12 @@
 """
-kali_ai.py: the assistant in the terminal. Works offline, and never runs the commands it suggests.
+nullsage.py: the assistant in the terminal. Works offline, and never runs the commands it suggests.
 
-    kali-ai                                        start a chat
-    kali-ai "how do I scan all ports with nmap?"   ask one question
-    nmap -sV 10.10.10.5 | kali-ai "explain this"   explain a tool's output
-    kali-ai /nmap                                  show a tool's cheat sheet
-    kali-ai --add notes.pdf                        add documents (.txt .md .pdf .html)
-    kali-ai --list                                 show loaded documents
+    nullsage                                        start a chat
+    nullsage "how do I scan all ports with nmap?"   ask one question
+    nmap -sV 10.10.10.5 | nullsage "explain this"   explain a tool's output
+    nullsage /nmap                                  show a tool's cheat sheet
+    nullsage --add notes.pdf                        add documents (.txt .md .pdf .html)
+    nullsage --list                                 show loaded documents
 
 If the web version is running, its loaded model is used. Otherwise the model is loaded here.
 """
@@ -139,7 +139,7 @@ def show_skill(message: str) -> bool:
 
 
 def read_file(path: str):
-    """(name, content) of a file. Paths count from the folder where kali-ai was started."""
+    """(name, content) of a file. Paths count from the folder where nullsage was started."""
     with open(os.path.join(START_FOLDER, os.path.expanduser(path)), "rb") as f:
         return os.path.basename(path), f.read()
 
@@ -218,8 +218,8 @@ def chat(backend):
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="kali-ai", description=__doc__.split("\n\n    ")[0].strip(),
-                                     epilog='Example: nmap -sV 10.10.10.5 | kali-ai "explain this"')
+    parser = argparse.ArgumentParser(prog="nullsage", description="An offline security assistant. It never runs the commands it suggests.",
+                                     epilog='Example: nmap -sV 10.10.10.5 | nullsage "explain this"')
     parser.add_argument("question", nargs="*", help="leave empty to start a chat")
     parser.add_argument("--add", nargs="+", metavar="FILE", help="add documents (.txt .md .pdf .html)")
     parser.add_argument("--list", action="store_true", help="show loaded documents")

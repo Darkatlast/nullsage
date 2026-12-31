@@ -122,18 +122,18 @@ class OfflineTest(unittest.TestCase):
         self.assertEqual("\n".join(parts).splitlines(), lines)
 
     def test_terminal_version_explains_piped_output(self):
-        import kali_ai
+        import nullsage
         piped = mock.Mock(isatty=lambda: False, buffer=io.BytesIO(b"22/tcp open ssh OpenSSH 7.2p2\n80/tcp open http"))
         shown = io.StringIO()
         with mock.patch("sys.stdin", piped), redirect_stdout(shown), \
                 mock.patch.object(self.assistant, "SYSTEM_PROMPT", "Answer in one short sentence."):
-            self.assertEqual(kali_ai.main(["explain", "this"]), 0)
+            self.assertEqual(nullsage.main(["explain", "this"]), 0)
         self.assertIn("Based on the output you gave", shown.getvalue())
         self.assertGreater(len(shown.getvalue()), 100)
 
     def test_terminal_version_works_from_any_folder(self):
         with tempfile.TemporaryDirectory() as folder:
-            run = lambda *args: subprocess.run([sys.executable, "-B", os.path.join(ROOT, "kali_ai.py"), *args], cwd=folder,
+            run = lambda *args: subprocess.run([sys.executable, "-B", os.path.join(ROOT, "nullsage.py"), *args], cwd=folder,
                                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
             self.assertIn("hacking_history.md", run("--list"))
             self.assertIn("nmap -sn", run("/nmap"))

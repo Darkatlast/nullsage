@@ -3,216 +3,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Local LLM Chatbot</title>
+  <title>NullSage</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230a0a0a'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3Cpath d='M6 18 18 6'/%3E%3C/g%3E%3C/svg%3E">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { color-scheme: dark; }
+    :root {
+      color-scheme: dark;
+      --page: #0a0a0a; --raised: #141414; --hover: #1f1f1f; --line: #2a2a2a;
+      --text: #e6e6e6; --muted: #8c8c8c; --strong: #ffffff;
+      --mono: ui-monospace, "DejaVu Sans Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
     body {
-      background-color: #0b111e;
-      color: #e2e8f0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      background: var(--page);
+      color: var(--text);
+      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       height: 100vh;
-    }
-    .chat-container {
-      width: 95%;
-      max-width: 800px;
-      height: 90vh;
-      background: #111a2e;
-      border: 1px solid #1e293b;
-      border-radius: 12px;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
     }
-    .chat-header {
-      padding: 16px 20px;
-      background: #152238;
-      border-bottom: 1px solid #1e293b;
+    button { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
+
+    header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-    }
-    .chat-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-      color: #38bdf8;
-    }
-    .header-actions {
-      display: flex;
       gap: 10px;
-      align-items: center;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--line);
     }
-    .btn {
-      background: #1e293b;
-      color: #94a3b8;
-      border: 1px solid #334155;
-      padding: 6px 12px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: all 0.2s;
-    }
-    .btn:hover { background: #334155; color: #f8fafc; }
-    .upload-btn {
-      background: #0369a1;
-      color: #f0f9ff;
-      border: none;
-    }
-    .upload-btn:hover { background: #0284c7; }
-    .status-badge {
-      font-size: 0.75rem;
-      color: #38bdf8;
-      display: none;
-    }
-    .chat-box {
-      flex: 1;
-      padding: 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .msg {
-      max-width: 80%;
-      padding: 12px 16px;
-      border-radius: 8px;
-      line-height: 1.5;
-      font-size: 0.95rem;
-      word-wrap: break-word;
-      white-space: pre-wrap;
-    }
-    .msg.bot { white-space: normal; }
-    .meta { font-size: 0.75rem; color: #38bdf8; font-weight: 500; overflow-wrap: anywhere; margin-bottom: 6px; }
-    .source-link {
-      font: inherit;
-      color: #7dd3fc;
-      background: #14304f;
-      border: 1px solid #24527d;
-      border-radius: 10px;
-      padding: 1px 8px;
-      margin: 2px 4px 2px 0;
-      cursor: pointer;
-      text-align: left;
-      overflow-wrap: anywhere;
-    }
-    .source-link:hover { background: #1d4570; }
-    .text p { white-space: pre-wrap; margin: 0 0 8px; }
-    .text h4 { font-size: 1rem; color: #e2e8f0; margin: 10px 0 6px; }
-    .text .item { display: flex; gap: 8px; margin: 0 0 4px; }
-    .text .item > :last-child { min-width: 0; overflow-wrap: anywhere; }
+    header h1 { font-size: 1rem; font-weight: 600; color: var(--strong); }
+    #modelName { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .actions { margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; }
+    .btn { background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 10px; font-size: 0.85rem; color: var(--muted); }
+    .btn:hover { background: var(--hover); color: var(--strong); }
+
+    #chatBox { flex: 1; overflow-y: auto; scrollbar-gutter: stable both-edges; padding: 28px 20px; }
+    #chatBox > * { max-width: 760px; margin: 0 auto 28px; }
+    .welcome { padding-top: 16vh; }
+    .welcome h2 { font-size: 1.6rem; font-weight: 600; color: var(--strong); margin-bottom: 6px; }
+    .welcome p { color: var(--muted); max-width: 52ch; }
+    .msg { overflow-wrap: anywhere; }
+    .msg.user { display: flex; justify-content: flex-end; }
+    .msg.user > div { background: var(--hover); border-radius: 12px; padding: 9px 14px; max-width: 85%; white-space: pre-wrap; }
+
+    .meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 8px; }
+    .meta:empty { display: none; }
+    .source-link { font-size: inherit; background: none; border: none; color: var(--text); text-align: left; text-decoration: underline; text-decoration-color: #555; text-underline-offset: 3px; overflow-wrap: anywhere; }
+    .source-link:hover { color: var(--strong); text-decoration-color: currentColor; }
+    .meta .source-link { margin-right: 10px; }
+    .text p { white-space: pre-wrap; margin: 0 0 10px; }
+    .text h4 { font-size: 1rem; font-weight: 600; color: var(--strong); margin: 18px 0 6px; }
+    .text > h4:first-child { margin-top: 0; }
+    .text strong { color: var(--strong); }
+    .text .item { display: flex; gap: 8px; margin: 0 0 5px; }
+    .text .item > :first-child { color: var(--muted); }
+    .text .item > :last-child { min-width: 0; }
     .text > :last-child { margin-bottom: 0; }
-    code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.88em; }
-    .text :not(pre) > code { background: #0b111e; padding: 1px 5px; border-radius: 4px; color: #a5f3fc; overflow-wrap: anywhere; }
-    .code { position: relative; margin: 0 0 8px; }
-    .code pre {
-      background: #0b111e;
-      border: 1px solid #24355a;
-      border-radius: 6px;
-      padding: 12px 70px 12px 12px;
-      overflow-x: auto;
-      white-space: pre;
-      color: #e2e8f0;
-    }
-    .copy-btn { position: absolute; top: 6px; right: 6px; padding: 3px 10px; font-size: 0.75rem; }
-    dialog {
-      margin: auto;
-      width: min(760px, 92vw);
-      max-height: 84vh;
-      background: #111a2e;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 18px;
-      overflow: auto;
-    }
-    dialog::backdrop { background: rgba(0,0,0,0.6); }
+    code { font-family: var(--mono); font-size: 0.88em; }
+    .text :not(pre) > code { background: var(--hover); padding: 1px 5px; border-radius: 4px; }
+    .code { position: relative; margin: 0 0 10px; }
+    .code pre { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 12px 76px 12px 14px; overflow-x: auto; white-space: pre; }
+    .copy-btn { position: absolute; top: 7px; right: 7px; padding: 3px 10px; font-size: 0.75rem; background: var(--raised); }
+
+    footer { padding: 0 20px 18px; }
+    footer > * { max-width: 760px; margin: 0 auto; }
+    #uploadStatus { font-size: 0.8rem; color: var(--muted); padding-bottom: 8px; overflow-wrap: anywhere; }
+    .composer { display: flex; align-items: flex-end; gap: 8px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+    .composer:focus-within { border-color: #555; }
+    #userInput { flex: 1; min-width: 0; resize: none; background: none; border: none; outline: none; color: var(--text); font: inherit; padding: 6px 8px; max-height: 40vh; }
+    #userInput::placeholder { color: var(--muted); }
+    #sendBtn { background: var(--text); color: #0a0a0a; border: none; border-radius: 8px; padding: 6px 16px; font-weight: 600; }
+    #sendBtn:hover { background: var(--strong); }
+
+    dialog { margin: auto; width: min(760px, 92vw); max-height: 84vh; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; overflow: auto; }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
     .viewer-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-    .viewer-head h3 { color: #38bdf8; font-size: 1rem; overflow-wrap: anywhere; }
-    .hint { font-size: 0.8rem; color: #94a3b8; margin: 8px 0 10px; }
-    .document { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #1e293b; }
-    .document .source-link { margin-right: auto; font-size: 0.85rem; }
-    .document .size { font-size: 0.75rem; color: #94a3b8; white-space: nowrap; }
-    .danger { color: #fca5a5; border-color: #7f1d1d; }
-    .danger:hover { background: #7f1d1d; color: #fff; }
-    dialog h4 { margin: 14px 0 6px; color: #e2e8f0; font-size: 0.9rem; }
-    dialog pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font: 0.82rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace;
-      background: #0b111e;
-      border-radius: 6px;
-      padding: 12px;
+    .viewer-head h3 { color: var(--strong); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+    dialog h4 { margin: 16px 0 6px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 0.82rem/1.55 var(--mono); background: var(--page); border-radius: 8px; padding: 12px 14px; }
+    .hint { font-size: 0.85rem; color: var(--muted); margin: 6px 0 12px; }
+    .document { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+    .document .source-link { margin-right: auto; text-decoration: none; }
+    .document .size { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+
+    @media (max-width: 560px) {
+      header, #chatBox, footer { padding-left: 14px; padding-right: 14px; }
+      #modelName { display: none; }
+      .document .size { display: none; }
     }
-    .msg.user {
-      align-self: flex-end;
-      background: #0284c7;
-      color: #fff;
-      border-bottom-right-radius: 2px;
-    }
-    .msg.bot {
-      align-self: flex-start;
-      background: #1a2744;
-      color: #cbd5e1;
-      border: 1px solid #24355a;
-      border-bottom-left-radius: 2px;
-    }
-    .input-area {
-      padding: 16px;
-      background: #152238;
-      border-top: 1px solid #1e293b;
-      display: flex;
-      gap: 12px;
-    }
-    .input-box {
-      flex: 1;
-      resize: none;
-      font-family: inherit;
-      background: #0b111e;
-      border: 1px solid #334155;
-      color: #fff;
-      padding: 12px;
-      border-radius: 6px;
-      outline: none;
-      font-size: 0.95rem;
-    }
-    .input-box:focus { border-color: #38bdf8; }
-    .send-btn {
-      background: #0284c7;
-      color: white;
-      border: none;
-      padding: 0 20px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 500;
-    }
-    .send-btn:hover { background: #0369a1; }
   </style>
 </head>
 <body>
 
-<div class="chat-container">
-  <div class="chat-header">
-    <div class="chat-title" id="chatTitle">Local Chat Assistant</div>
-    <div class="header-actions">
-      <span id="uploadStatus" class="status-badge">Uploading...</span>
-      <input type="file" id="fileInput" accept=".txt,.pdf,.md,.html,.htm" style="display: none;" onchange="handleFileUpload(event)">
-      <button class="btn upload-btn" onclick="document.getElementById('fileInput').click()">Upload Doc</button>
-      <button class="btn" onclick="openDocuments()">Documents</button>
-      <button class="btn" onclick="clearChat()">Clear History</button>
-    </div>
+<header>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M5 19 19 5"/></svg>
+  <h1>NullSage</h1>
+  <span id="modelName"></span>
+  <div class="actions">
+    <input type="file" id="fileInput" accept=".txt,.pdf,.md,.html,.htm" hidden onchange="handleFileUpload(event)">
+    <button class="btn" onclick="document.getElementById('fileInput').click()">Upload</button>
+    <button class="btn" onclick="openDocuments()">Documents</button>
+    <button class="btn" onclick="clearChat()">Clear chat</button>
   </div>
+</header>
 
-  <div class="chat-box" id="chatBox"></div>
+<main id="chatBox"></main>
 
-  <div class="input-area">
-    <textarea id="userInput" class="input-box" rows="2" placeholder="Ask a question, or paste a tool's output... (Shift+Enter for a new line)" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
-    <button class="send-btn" id="sendBtn" onclick="controller ? controller.abort() : sendMessage()">Send</button>
+<footer>
+  <div id="uploadStatus" role="status" hidden></div>
+  <div class="composer">
+    <textarea id="userInput" rows="1" autofocus aria-label="Your question" placeholder="Ask a question or paste a tool's output" oninput="fitInput()" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+    <button id="sendBtn" onclick="controller ? controller.abort() : sendMessage()">Send</button>
   </div>
-</div>
+</footer>
 
 <dialog id="documents">
   <div class="viewer-head">
@@ -237,7 +141,6 @@
 </dialog>
 
 <script>
-  const GREETING = "Hello! I run completely offline on your computer. Ask me something, type /skills for tool cheat sheets, or upload a document (.txt, .md, .pdf, .html).";
   const STORAGE_KEY = "chat";
   let chatHistory = [];   // {role, content} and, for answers, {meta, sources}
   let controller = null;  // set while an answer is being written
@@ -245,7 +148,7 @@
   fetch(`/model`)
     .then(r => r.json())
     .then(info => {
-      document.getElementById("chatTitle").textContent = `Local Chat Assistant (${info.model})`;
+      document.getElementById("modelName").textContent = info.model;
     })
     .catch(() => {});
 
@@ -379,7 +282,7 @@
         const link = element("button", "source-link", web ? web[2] : name);
         link.title = name;
         link.onclick = () => openSource(name);
-        const remove = element("button", "btn danger", "Delete");
+        const remove = element("button", "btn", "Delete");
         remove.onclick = () => deleteDocument(name, remove);
         row.append(link, element("span", "size", (web ? `${web[1]} · ` : "") + (parts === 1 ? "1 part" : `${parts} parts`)), remove);
         return row;
@@ -407,15 +310,30 @@
   const chatBox = document.getElementById("chatBox");
   const nearBottom = () => chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 80;
 
+  function showWelcome() {
+    const welcome = element("div", "welcome");
+    welcome.append(element("h2", "", "What are you working on?"),
+      addInline(element("p"), "Everything stays on this computer. Type `/skills` for tool cheat sheets, or `/nmap` followed by a question. Shift+Enter starts a new line."));
+    chatBox.replaceChildren(welcome);
+  }
+
+  function fitInput() {
+    const input = document.getElementById("userInput");
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  }
+
   function appendMessage(role, text) {
-    const div = element("div", `msg ${role}`, text);
+    chatBox.querySelector(".welcome")?.remove();
+    const div = element("div", `msg ${role}`);
+    if (role === "user") div.append(element("div", "", text));
     chatBox.appendChild(div);
     chatBox.scrollTop = chatBox.scrollHeight;
     return div;
   }
 
   function appendAnswer(text, meta, sources) {
-    const message = appendMessage("bot", "");
+    const message = appendMessage("bot");
     const metaDiv = element("div", "meta");
     const textDiv = element("div", "text");
     renderMeta(metaDiv, meta, sources);
@@ -432,7 +350,7 @@
   }
 
   function restoreChat() {
-    appendMessage("bot", GREETING);
+    showWelcome();
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
       chatHistory = saved.filter(m => m && typeof m.content === "string" && ["user", "assistant"].includes(m.role));
@@ -442,6 +360,7 @@
     // Refreshed before the answer came: put the question back in the input box.
     if (chatHistory.length && chatHistory[chatHistory.length - 1].role === "user") {
       document.getElementById("userInput").value = chatHistory.pop().content;
+      fitInput();
       saveChat();
     }
     for (const m of chatHistory) {
@@ -454,17 +373,16 @@
     if (controller) controller.abort();
     chatHistory = [];
     saveChat();
-    chatBox.replaceChildren();
-    appendMessage("bot", GREETING);
+    showWelcome();
   }
 
   async function handleFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
 
-    const statusBadge = document.getElementById("uploadStatus");
-    statusBadge.style.display = "inline";
-    statusBadge.textContent = `Uploading ${file.name}...`;
+    const status = document.getElementById("uploadStatus");
+    status.hidden = false;
+    status.textContent = `Uploading ${file.name}...`;
 
     const formData = new FormData();
     formData.append("file", file);
@@ -475,12 +393,11 @@
         body: formData
       });
       const data = await res.json();
-      statusBadge.textContent = data.message;
-      setTimeout(() => { statusBadge.style.display = "none"; }, 4000);
+      status.textContent = data.message;
     } catch (err) {
-      statusBadge.textContent = "Upload failed.";
-      setTimeout(() => { statusBadge.style.display = "none"; }, 4000);
+      status.textContent = "Upload failed. Is the server running?";
     }
+    setTimeout(() => { status.hidden = true; }, 6000);
     event.target.value = "";
   }
 
@@ -490,6 +407,7 @@
     if (!text || controller) return;
 
     input.value = "";
+    fitInput();
     appendMessage("user", text);
     chatHistory.push({ role: "user", content: text });
     saveChat();

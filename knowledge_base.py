@@ -190,7 +190,7 @@ def _words(text: str, parts: bool = False) -> set:
             words.update(re.split(r"[-.]", word))
     return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words}
 
-def _keyword_share(question: str, chunks: list) -> list:
+def keyword_share(question: str, chunks: list) -> list:
     """For each chunk, the share (0 to 1) of the question's important words it contains.
     Rare words such as tool names count more than common ones."""
     wanted = {w for w in _words(question) - _STOPWORDS if len(w) > 1}
@@ -202,17 +202,20 @@ def _keyword_share(question: str, chunks: list) -> list:
     total = sum(weight.values())
     return [sum(weight[w] for w in wanted & words) / total for words in chunk_words]
 
-def query_knowledge(query_text: str, max_chunks: int = 2):
-    """Return (reference text, list of sources). Both are empty when nothing matches."""
+def query_knowledge(query_text: str, max_chunks: int = 2, skip: str = ""):
+    """Return (reference text, list of sources). Both are empty when nothing matches.
+    Sources whose name contains skip are left out."""
     stored = collection.get(include=["documents", "metadatas"])
     if not stored["ids"]:
         return "", []
     found = collection.query(query_embeddings=embed([query_text]), n_results=len(stored["ids"]), include=["distances"])
     distance = dict(zip(found["ids"][0], found["distances"][0]))
-    shares = _keyword_share(query_text, stored["documents"])
+    shares = keyword_share(query_text, stored["documents"])
 
     matches = []
     for id_, doc, meta, share in zip(stored["ids"], stored["documents"], stored["metadatas"], shares):
+        if skip and skip in meta.get("source", ""):
+            continue
         dist = distance.get(id_, 1.0)
         if (dist <= MEANING_CUTOFF
                 or (share >= MIN_KEYWORD_SHARE and dist <= KEYWORD_CUTOFF)

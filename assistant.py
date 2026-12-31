@@ -7,6 +7,7 @@ import re
 from typing import Iterator, List
 
 import llm_backend
+import manuals
 from knowledge_base import query_knowledge
 
 CHAT_LOG = "chat_log.jsonl"
@@ -142,25 +143,41 @@ def _answer(history: List[dict], use_rag: bool, max_tokens: int) -> Iterator[dic
         yield from _explain_output(request, output, max_tokens)
         return
 
-    context, sources = "", []
+    context, sources, manual = "", [], ""
     is_chitchat = is_conversational_chitchat(question)
     if use_rag and not is_chitchat:
-        context, sources = query_knowledge(question)
+        exploits = manuals.find_exploits(question)
+        if exploits:
+            yield {"meta": "🗂 From the Exploit-DB copy on this computer, not written by the AI."}
+            yield {"text": exploits}
+            return
+        manual, manual_sources = manuals.look_up(question)
+        if manual:
+            # One document is enough then, as every extra text delays the answer. The kali.org
+            # tool pages are skipped because they repeat the manual.
+            context, sources = query_knowledge(question, max_chunks=1, skip="kali.org/tools/")
+        else:
+            context, sources = query_knowledge(question)
+        context, sources = "\n\n".join(filter(None, [manual, context])), manual_sources + sources
 
     # Say where the answer comes from
     if sources:
-        yield {"meta": "📄 From your documents: " + ", ".join(sources)}
+        yield {"meta": "📄 From your documents and manuals: " + ", ".join(sources)}
     elif not is_chitchat:
         yield {"meta": "💡 General knowledge, not from your documents. Check commands before using them."}
 
     prompt = question
     if context:
+        if manual:
+            missing = "Write options exactly as the manual does, with their dashes. If the answer is not in the reference, say so. "
+        else:
+            missing = "Only if it does not, say so and add what you are sure of after the words 'General knowledge:'. "
         prompt = (
             f"Reference information:\n{context}\n\n"
             f"Question: {question}\n"
             "Answer in the same language as the question, using the reference. "
             "If the reference answers the question, stop there and add nothing else. "
-            "Only if it does not, say so and add what you are sure of after the words 'General knowledge:'. "
+            f"{missing}"
             "A detail about one user, host or account (for example a password) is not a detail about another one. "
             "Never invent commands, flags, passwords or results."
         )
@@ -178,5 +195,9 @@ def answer(history: List[dict], use_rag: bool = True, max_tokens: int = 500) -> 
         meta = event.get("meta", meta)
         pieces.append(event.get("text", ""))
         yield event
+    for tool, flags in manuals.unknown_flags("".join(pieces)).items():
+        warning = f"\n\n⚠ Not in the {tool} manual on this computer: {', '.join(flags)}. Check before using: man {tool}"
+        pieces.append(warning)
+        yield {"text": warning}
     if "".join(pieces).strip():
         log_interaction(history[-1]["content"], "".join(pieces).strip(), meta)

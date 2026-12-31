@@ -102,6 +102,31 @@ class OfflineTest(unittest.TestCase):
         self.assertIn("Based on the output you gave", shown.getvalue())
         self.assertGreater(len(shown.getvalue()), 100)
 
+    @unittest.skipUnless(shutil.which("man") and shutil.which("nmap"), "needs nmap and its manual")
+    def test_manuals(self):
+        import manuals
+        text, sources = manuals.look_up("how do I scan all ports with nmap")
+        self.assertEqual(sources, ["nmap manual"])
+        self.assertIn("-p <port ranges>", text)
+        self.assertEqual(manuals.look_up("what is phishing"), ("", []))
+        good = "```bash\nsudo nmap -sCV -p- -T4 --min-rate 1000 10.0.0.5 -oA scan  # all ports\n```"
+        self.assertEqual(manuals.unknown_flags(good), {})
+        self.assertEqual(manuals.unknown_flags("Run `nmap --scan-all 10.0.0.5`"), {"nmap": ["--scan-all"]})
+        self.assertEqual(manuals.unknown_flags("```\nnmap -sV --scr"), {})  # answer cut off mid-word
+
+    def test_invented_options_are_reported(self):
+        with mock.patch("llm_backend.stream_generate", return_value=iter(["Use `nmap --scan-all 10.0.0.5`"])):
+            self.assertIn("Not in the nmap manual", self.ask("how do I scan all ports with nmap?"))
+
+    @unittest.skipUnless(os.path.exists("/usr/share/exploitdb/files_exploits.csv"), "needs Exploit-DB")
+    def test_exploit_db(self):
+        self.assertIn("EDB-49757", self.ask("exploits for vsftpd 2.3.4"))
+        import manuals
+        self.assertIn("Log4j", manuals.find_exploits("what is CVE-2021-44228"))
+        self.assertIn("No entry", manuals.find_exploits("find exploits for foobarbaz 9"))
+        for question in ("what is an exploit", "how do I exploit sql injection", "how do I use searchsploit"):
+            self.assertEqual(manuals.find_exploits(question), "", question)
+
     def test_other_websites_are_refused(self):
         for origin in ("https://evil.example", "null"):
             self.assertEqual(self.client.get("/model", headers={"Origin": origin}).status_code, 403)

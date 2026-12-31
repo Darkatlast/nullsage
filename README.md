@@ -2,6 +2,8 @@
 
 A private AI chatbot that runs completely offline, made for learning cybersecurity and Kali Linux. It runs **Qwen2.5-1.5B-Instruct** locally on the CPU through llama.cpp, answers in a web page or in the terminal, and grounds them in your own documents (ChromaDB retrieval). After a one-time setup it needs no internet connection. It answers in English, Roman Urdu or Urdu.
 
+> **Independent project.** Not affiliated with, endorsed by or an official product of OffSec or the Kali Linux project. Kali Linux is a trademark of OffSec.
+
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python)
 ![llama.cpp](https://img.shields.io/badge/llama.cpp-GGUF-orange)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-green?logo=fastapi)
@@ -41,7 +43,9 @@ User question / uploaded document (.txt .md .pdf .html)
 - **Cybersecurity assistant:** the system prompt asks for step-by-step explanations with exact commands, what each flag does, and how to defend against the attack. It assumes you are working in a lab, a CTF or on systems you are authorised to test.
 - **Answers grounded in your documents:** retrieved chunks are found by meaning and by keyword, and the page shows which documents were used. Answers that do not come from your documents are marked as general knowledge.
 - **Ships with a Kali Linux knowledge pack:** a hand-written Kali reference (setup, nmap, Metasploit, Burp, sqlmap, Hashcat, Hydra, aircrack-ng, privilege escalation, Active Directory, OSINT, forensics, practice labs), a history of hacking (phone phreaking, the Morris worm, Kevin Mitnick, Stuxnet, WannaCry and more), plus the OWASP Top 10 and official Kali tool pages.
-- **Terminal version:** chat, ask one question, or pipe a tool's output into it: `nmap -sV 10.10.10.5 | kali-ai "explain this"`. It never runs commands itself. Very long output is read in up to 3 parts.
+- **Offline manuals:** when a question names a tool such as nmap, hydra or sqlmap, the matching entries of its installed manual page are used. Options in the answer that the manual does not mention are reported with a ⚠ warning.
+- **Offline exploit search:** `exploits for vsftpd 2.3.4` or a CVE number lists the matching entries of Kali's local Exploit-DB copy. This list comes straight from the database, not from the AI.
+- **Terminal version:** chat, ask one question, or pipe a tool's output into it: `nmap -sV 10.10.10.5 | kali-ai "explain this"`. It never runs the commands it suggests. Very long output is read in up to 3 parts.
 - **Long chats never overflow the context:** older messages are dropped automatically to fit the 2048-token window.
 - **Streaming replies** over Server-Sent Events, with in-browser uploads of `.txt`, `.md`, `.pdf` and `.html` files.
 - **Multilingual:** replies in English, Roman Urdu or Urdu script to match the user.
@@ -52,6 +56,7 @@ User question / uploaded document (.txt .md .pdf .html)
 
 ```text
 ├── assistant.py               # Answers questions: system prompt, document search, pasted tool output
+├── manuals.py                 # Manual pages, option check and Exploit-DB search
 ├── server.py                  # Web version (FastAPI): /chat (SSE streaming), /upload, /documents
 ├── kali_ai.py, kali-ai        # Terminal version and its start script
 ├── llm_backend.py             # llama.cpp GGUF backend, history trimming
@@ -163,9 +168,11 @@ Chats are logged to `chat_log.jsonl` (git-ignored) for review only. They are unv
 
 ## Limitations
 
+- The ⚠ check only finds options that do not exist in the installed version. A command without a warning can still be the wrong one for the job.
+- Manuals and exploit search need `man` pages and the `exploitdb` package, which Kali has. On other systems these two features are simply skipped.
 - Small models sometimes mix up details, for example giving one user's password as another's, or reply in English to Roman Urdu questions. Check passwords, flags and commands against your notes before using them.
 - The embedder is English-only, so Urdu questions may not find English documents. `paraphrase-multilingual-MiniLM-L12-v2` fixes this at the cost of about 600 MB more RAM.
-- On a 2-core virtual machine the first word appears after about 10 to 20 seconds, then about 10 tokens per second.
+- On a 2-core virtual machine the first word appears after about 10 to 25 seconds (longest when a manual page is used), then about 10 tokens per second.
 
 ---
 

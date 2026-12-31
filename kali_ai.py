@@ -1,5 +1,5 @@
 """
-kali_ai.py: the assistant in the terminal. Works offline, and never runs commands itself.
+kali_ai.py: the assistant in the terminal. Works offline, and never runs the commands it suggests.
 
     kali-ai                                        start a chat
     kali-ai "how do I scan all ports with nmap?"   ask one question

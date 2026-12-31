@@ -1,0 +1,113 @@
+"""
+Proves that the assistant works without internet, and checks the main fixes.
+
+    python tests/test_offline.py
+
+On Linux it restarts itself inside a network namespace that has no connection at all,
+so not even a library can go online. Takes about a minute.
+"""
+
+import io
+import os
+import shutil
+import socket
+import sys
+import unittest
+from contextlib import redirect_stdout
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+sys.path.insert(0, ROOT)
+
+
+def internet_reachable() -> bool:
+    for host in ("1.1.1.1", "9.9.9.9"):
+        try:
+            socket.create_connection((host, 443), timeout=2).close()
+            return True
+        except OSError:
+            pass
+    return False
+
+
+if __name__ == "__main__" and "--no-network" not in sys.argv and shutil.which("unshare"):
+    os.execvp("unshare", ["unshare", "-rn", sys.executable, os.path.abspath(__file__), "--no-network"])
+
+
+class OfflineTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if internet_reachable():
+            raise unittest.SkipTest("Internet is still reachable: disconnect first, this test would prove nothing.")
+        from fastapi.testclient import TestClient
+        import knowledge_base
+        import assistant
+        import server
+        assistant.log_interaction = lambda *args, **kwargs: None  # keep test questions out of chat_log.jsonl
+        cls.kb, cls.assistant = knowledge_base, assistant
+        cls.client = TestClient(server.app, base_url="http://127.0.0.1:8000")
+
+    def ask(self, question, max_tokens=40):
+        reply = self.client.post("/chat", json={
+            "messages": [{"role": "user", "content": question}], "max_tokens": max_tokens})
+        self.assertEqual(reply.status_code, 200)
+        return reply.text
+
+    def test_answers_from_documents(self):
+        reply = self.ask("How do I scan for open ports with nmap?")
+        self.assertIn("From your documents", reply)
+        self.assertIn('"text"', reply)
+
+    def test_answers_without_documents(self):
+        reply = self.ask("who won the cricket match today")
+        self.assertIn("General knowledge", reply)
+        self.assertIn('"text"', reply)
+
+    def test_search_finds_the_right_document(self):
+        for question, source in [("bloodhound", "kali_linux.md"), ("how do I crack a wifi password", "kali_linux.md"),
+                                 ("wannacry kya tha", "hacking_history.md"), ("what is SSRF", "A10_2021")]:
+            self.assertIn(source, " ".join(self.kb.query_knowledge(question)[1]), question)
+        for question in ("best recipe for biryani", "i see", "explain more"):
+            self.assertEqual(self.kb.query_knowledge(question)[1], [], question)
+
+    def test_commands_keep_their_line_breaks(self):
+        chunks = self.kb.chunk_text("# Scan\nRun this:\n```\nnmap -sV 10.0.0.5\nnmap -p- 10.0.0.5\n```\n# Next\nText")
+        self.assertEqual(chunks, ["# Scan\nRun this:\n```\nnmap -sV 10.0.0.5\nnmap -p- 10.0.0.5\n```", "# Next\nText"])
+
+    def test_small_talk_is_not_confused_with_questions(self):
+        self.assertTrue(self.assistant.is_conversational_chitchat("hi bro"))
+        self.assertFalse(self.assistant.is_conversational_chitchat("what is phishing"))
+
+    def test_pasted_output_is_recognised_and_split(self):
+        split = self.assistant.split_pasted_output
+        scan = "\n".join(f"{port}/tcp open" for port in range(20, 30))
+        self.assertEqual(split("what is nmap?"), ("what is nmap?", ""))
+        self.assertEqual(split(f"explain this\n```\n22/tcp open\n```"), ("explain this", "22/tcp open"))
+        self.assertEqual(split(f"is this safe?\n\n{scan}"), ("is this safe?", scan))
+        self.assertEqual(split(scan), ("Explain this output.", scan))
+        self.assertEqual(self.assistant.condense("\x1b[31mred\x1b[0m\n\n\nsame\nsame\n"), ["red", "same"])
+        lines = [f"line {n} " + "x" * 50 for n in range(400)]
+        parts = self.assistant.split_into_parts(lines, 1000)
+        self.assertGreater(len(parts), 3)
+        self.assertEqual("\n".join(parts).splitlines(), lines)
+
+    def test_terminal_version_explains_piped_output(self):
+        import kali_ai
+        piped = mock.Mock(isatty=lambda: False, buffer=io.BytesIO(b"22/tcp open ssh OpenSSH 7.2p2\n80/tcp open http"))
+        shown = io.StringIO()
+        with mock.patch("sys.stdin", piped), redirect_stdout(shown), \
+                mock.patch.object(self.assistant, "SYSTEM_PROMPT", "Answer in one short sentence."):
+            self.assertEqual(kali_ai.main(["explain", "this"]), 0)
+        self.assertIn("Based on the output you gave", shown.getvalue())
+        self.assertGreater(len(shown.getvalue()), 100)
+
+    def test_other_websites_are_refused(self):
+        for origin in ("https://evil.example", "null"):
+            self.assertEqual(self.client.get("/model", headers={"Origin": origin}).status_code, 403)
+        self.assertEqual(self.client.get("/model", headers={"Host": "evil.example"}).status_code, 400)
+        self.assertEqual(self.client.get("/model", headers={"Origin": "http://127.0.0.1:8000"}).status_code, 200)
+
+
+if __name__ == "__main__":
+    unittest.main(argv=[sys.argv[0]], verbosity=2)

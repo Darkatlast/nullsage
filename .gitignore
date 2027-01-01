@@ -29,3 +29,7 @@ smollm_training_checkpoints/
 # Chat logs (private conversations, unverified model output)
 chat_log.jsonl
 recent_knowledge.jsonl
+
+# Your own notes stay private. Files that are already in the repository are not affected.
+knowledge/*
+!knowledge/cyber_urls.txt

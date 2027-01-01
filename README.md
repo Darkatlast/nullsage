@@ -70,12 +70,15 @@ To add your own, save a Markdown file in `skills/`. The file `skills/mytool.md` 
 
 ### Documents
 
-Add your own notes as `.txt`, `.md`, `.pdf` or `.html` files, either with **Upload** in the browser or in the terminal:
+During setup, NullSage downloads the reference pages listed in `knowledge/cyber_urls.txt`, such as the OWASP Top 10 and the Kali tool pages, and stores them locally for offline use. To include more pages, add their addresses to this file and run `python setup_offline.py` again.
 
-```bash
-nullsage --add notes.pdf                        # one file
-python ingest_folder.py path/to/folder          # a whole folder
-```
+To use your own files (`.txt`, `.md`, `.pdf` or `.html`):
+
+1. Copy them into `knowledge/cybersecurity/`. Git ignores files you add there, so they stay private.
+2. Load them: `python ingest_folder.py knowledge/cybersecurity`
+3. Restart NullSage.
+
+For a single file, use **Upload** in the browser or run `nullsage --add notes.pdf`. No restart is needed.
 
 ## How it works
 
@@ -115,4 +118,4 @@ On Linux, the tests run with the network switched off, which shows that nothing 
 
 Use NullSage only on systems you own or have permission to test.
 
-This is an independent project, not affiliated with OffSec or the Kali Linux project. Kali Linux is a trademark of OffSec.
+NullSage is an independent project, not affiliated with OffSec.

@@ -78,6 +78,8 @@ To use your own files (`.txt`, `.md`, `.pdf` or `.html`):
 2. Load them: `python ingest_folder.py knowledge/cybersecurity`
 3. Restart NullSage.
 
+You can also create folders for other topics, such as `knowledge/networking/` or `knowledge/programming/`. Load each one the same way, and give every file a different name.
+
 For a single file, use **Upload** in the browser or run `nullsage --add notes.pdf`. No restart is needed.
 
 ## How it works

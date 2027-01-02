@@ -91,6 +91,34 @@ For a single file, use **Upload** in the browser or run `nullsage --add notes.pd
 
 NullSage uses Qwen2.5-1.5B-Instruct through llama.cpp, ChromaDB for the document search, and FastAPI for the web version.
 
+## File structure
+
+```text
+nullsage/
+├── nullsage                 # starts the terminal version
+├── app/
+│   ├── nullsage.py          # terminal version
+│   ├── terminal.py          # terminal look and input
+│   ├── server.py            # web version
+│   ├── index.html           # web page
+│   ├── assistant.py         # answers questions
+│   ├── llm_backend.py       # runs the AI model
+│   ├── knowledge_base.py    # document search
+│   ├── manuals.py           # manual pages and Exploit-DB
+│   ├── skills.py            # loads the cheat sheets
+│   ├── ingest_folder.py     # loads documents
+│   └── setup_offline.py     # first-time setup
+├── skills/                  # cheat sheets, one file per tool
+├── knowledge/               # documents and the list of web pages to load
+├── tests/                   # offline tests
+├── docs/                    # README screenshot
+└── data/                    # created on your computer, ignored by Git
+    ├── gguf_models/         # AI model
+    ├── models/              # search model
+    ├── rag_storage/         # document database
+    └── chat_log.jsonl       # your questions and answers
+```
+
 ## Settings
 
 | Setting | Default |

@@ -1,4 +1,4 @@
 #!/bin/sh
 # Starts the terminal version from any folder.
 dir=$(dirname "$(readlink -f "$0")")
-exec "$dir/venv/bin/python" "$dir/nullsage.py" "$@"
+exec "$dir/venv/bin/python" "$dir/app/nullsage.py" "$@"

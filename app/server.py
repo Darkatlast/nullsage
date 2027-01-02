@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from typing import List
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.concurrency import iterate_in_threadpool
@@ -27,7 +28,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 
 @app.get("/")
 def serve_index():
-    return FileResponse("index.html")
+    return FileResponse(Path(__file__).resolve().parent / "index.html")
 
 # Load the model at startup
 llm_backend.load()

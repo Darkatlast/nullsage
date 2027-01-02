@@ -25,7 +25,7 @@ cd nullsage
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-python setup_offline.py
+python app/setup_offline.py
 ```
 
 The last step downloads the AI model, the search model and the reference documents. It is the only step that needs internet, apart from the installation of the packages.
@@ -35,7 +35,7 @@ The last step downloads the AI model, the search model and the reference documen
 ### Browser
 
 ```bash
-python server.py
+python app/server.py
 ```
 
 Open http://127.0.0.1:8000.
@@ -70,12 +70,12 @@ To add your own, save a Markdown file in `skills/`. The file `skills/mytool.md` 
 
 ### Documents
 
-During setup, NullSage downloads the reference pages listed in `knowledge/cyber_urls.txt`, such as the OWASP Top 10 and the Kali tool pages, and stores them locally for offline use. To include more pages, add their addresses to this file and run `python setup_offline.py` again.
+During setup, NullSage downloads the reference pages listed in `knowledge/cyber_urls.txt`, such as the OWASP Top 10 and the Kali tool pages, and stores them locally for offline use. To include more pages, add their addresses to this file and run `python app/setup_offline.py` again.
 
 To use your own files (`.txt`, `.md`, `.pdf` or `.html`):
 
 1. Copy them into `knowledge/cybersecurity/`. Git ignores files you add there, so they stay private.
-2. Load them: `python ingest_folder.py knowledge/cybersecurity`
+2. Load them: `python app/ingest_folder.py knowledge/cybersecurity`
 3. Restart NullSage.
 
 You can also create folders for other topics, such as `knowledge/networking/` or `knowledge/programming/`. Load each one the same way, and give every file a different name.
@@ -95,10 +95,10 @@ NullSage uses Qwen2.5-1.5B-Instruct through llama.cpp, ChromaDB for the document
 
 | Setting | Default |
 |---|---|
-| `GGUF_PATH` (environment variable) | The Qwen model in `gguf_models/` |
+| `GGUF_PATH` (environment variable) | The Qwen model in `data/gguf_models/` |
 | `N_THREADS` (environment variable) | One thread per processor core |
-| `N_CTX` in `llm_backend.py` | 2048 tokens |
-| `SYSTEM_PROMPT` in `assistant.py` | Instructions for the assistant |
+| `N_CTX` in `app/llm_backend.py` | 2048 tokens |
+| `SYSTEM_PROMPT` in `app/assistant.py` | Instructions for the assistant |
 
 ## Tests
 
@@ -114,7 +114,7 @@ On Linux, the tests run with the network switched off, which shows that nothing 
 - An option can exist and still be the wrong one for the job, so no warning does not mean the command is right.
 - On a virtual machine with two cores, an answer takes about 30 to 60 seconds.
 - Manual lookup needs `man`, and exploit search needs the `exploitdb` package. Kali includes both.
-- Questions and answers are saved in `chat_log.jsonl` on your computer.
+- Questions and answers are saved in `data/chat_log.jsonl` on your computer.
 
 ## Legal
 

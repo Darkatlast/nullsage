@@ -21,7 +21,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "app"))
 
 
 def internet_reachable() -> bool:
@@ -133,7 +133,7 @@ class OfflineTest(unittest.TestCase):
 
     def test_terminal_version_works_from_any_folder(self):
         with tempfile.TemporaryDirectory() as folder:
-            run = lambda *args: subprocess.run([sys.executable, "-B", os.path.join(ROOT, "nullsage.py"), *args], cwd=folder,
+            run = lambda *args: subprocess.run([sys.executable, "-B", os.path.join(ROOT, "app", "nullsage.py"), *args], cwd=folder,
                                                stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60).stdout
             self.assertIn("hacking_history.md", run("--list"))
             self.assertIn("nmap -sn", run("/nmap"))

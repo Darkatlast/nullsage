@@ -11,8 +11,9 @@ N_CTX = 2048
 # llama.cpp is not safe to call from two requests at once.
 _gen_lock = threading.Lock()
 
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Override with the GGUF_PATH environment variable to try another model.
-GGUF_PATH = os.environ.get("GGUF_PATH", "./gguf_models/qwen2.5-1.5b-instruct-q4_k_m.gguf")
+GGUF_PATH = os.environ.get("GGUF_PATH", os.path.join(PROJECT, "data", "gguf_models", "qwen2.5-1.5b-instruct-q4_k_m.gguf"))
 
 _llm = None
 
@@ -39,7 +40,7 @@ def physical_cores() -> int:
 def _load():
     global _llm
     if not os.path.exists(GGUF_PATH):
-        raise SystemExit(f"AI model not found: {GGUF_PATH}\nRun once with internet: python setup_offline.py")
+        raise SystemExit(f"AI model not found: {GGUF_PATH}\nRun once with internet: python app/setup_offline.py")
     from llama_cpp import Llama
     threads = int(os.environ.get("N_THREADS") or physical_cores())
     print(f"[Backend] Loading {os.path.basename(GGUF_PATH)} ({threads} threads)...")

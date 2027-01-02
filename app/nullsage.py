@@ -23,7 +23,7 @@ from difflib import get_close_matches
 
 import httpx
 
-PROJECT = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 START_FOLDER = os.getcwd()
 os.chdir(PROJECT)  # before the other imports: the model and database paths are relative to the project
 

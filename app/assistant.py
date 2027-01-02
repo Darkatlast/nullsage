@@ -9,9 +9,9 @@ from typing import Iterator, List
 import llm_backend
 import manuals
 import skills
-from knowledge_base import query_knowledge
+from knowledge_base import PROJECT, query_knowledge
 
-CHAT_LOG = "chat_log.jsonl"
+CHAT_LOG = PROJECT / "data" / "chat_log.jsonl"
 
 def log_interaction(query: str, answer: str, source: str):
     """Review log only. These are unverified model outputs: do NOT fine-tune on them,

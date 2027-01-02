@@ -9,7 +9,8 @@ from pathlib import Path
 import chromadb
 from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
 
-MODEL_DIR = Path("./models/all-MiniLM-L6-v2")
+PROJECT = Path(__file__).resolve().parent.parent
+MODEL_DIR = PROJECT / "data" / "models" / "all-MiniLM-L6-v2"
 
 
 class LocalEmbedder(ONNXMiniLM_L6_V2):
@@ -20,12 +21,12 @@ class LocalEmbedder(ONNXMiniLM_L6_V2):
 def embed(texts: list) -> list:
     if not (MODEL_DIR / "onnx" / "model.onnx").exists():
         # Without this check chromadb would try to download the model by itself.
-        raise RuntimeError("Search model missing. Run once with internet: python setup_offline.py")
+        raise RuntimeError("Search model missing. Run once with internet: python app/setup_offline.py")
     return [vector.tolist() for vector in embedder(texts)]
 
 
 # 1. Persistent ChromaDB client and embedding model
-client = chromadb.PersistentClient(path="./rag_storage")
+client = chromadb.PersistentClient(path=str(PROJECT / "data" / "rag_storage"))
 embedder = LocalEmbedder(preferred_providers=["CPUExecutionProvider"])
 
 collection = client.get_or_create_collection(

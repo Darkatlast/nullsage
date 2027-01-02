@@ -15,7 +15,7 @@ from typing import Dict, List, NamedTuple, Tuple
 
 import manuals
 
-FOLDER = Path(__file__).resolve().parent / "skills"
+FOLDER = Path(__file__).resolve().parent.parent / "skills"
 
 
 class Skill(NamedTuple):

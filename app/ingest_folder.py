@@ -2,11 +2,11 @@
 ingest_folder.py: load a folder of documents (and optionally web pages) into the RAG database.
 
 Usage:
-    ./venv/bin/python ingest_folder.py knowledge/cybersecurity
-    ./venv/bin/python ingest_folder.py knowledge/cybersecurity --url https://www.kali.org/tools/nmap/
-    ./venv/bin/python ingest_folder.py --urls-file knowledge/cyber_urls.txt
-    ./venv/bin/python ingest_folder.py --list            # show what is indexed
-    ./venv/bin/python ingest_folder.py --remove kali_linux.md
+    ./venv/bin/python app/ingest_folder.py knowledge/cybersecurity
+    ./venv/bin/python app/ingest_folder.py knowledge/cybersecurity --url https://www.kali.org/tools/nmap/
+    ./venv/bin/python app/ingest_folder.py --urls-file knowledge/cyber_urls.txt
+    ./venv/bin/python app/ingest_folder.py --list            # show what is indexed
+    ./venv/bin/python app/ingest_folder.py --remove kali_linux.md
 
 Re-running is safe: a file that is ingested again replaces its old chunks.
 """
